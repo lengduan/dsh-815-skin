@@ -1990,14 +1990,33 @@ body[data-dsh-815]
      步进箭头图标同底 = 12.85:1（修前同 1.10:1）
      填充按钮墨 #1a1c14 on 铜金 #c4a35a = 7.16:1（修前白字 2.40:1）
      该页 <4.5:1 的元素：修前 4 项（1 处数字 + 3 个填充按钮），修后 0 项
+
+    2026-12-03 用户第三次报同一处（截图箭头仍指「重复间隔」右侧胶囊，白底、
+    里面数字几乎看不见），并附言整块面板「文字颜色和背景色接近」。对截图逐像素
+    采样：胶囊底 rgb(245,246,247)（= 宿主 bg-module-platform 浅色值 #f5f6f7），
+    字仍为奶油 #f4ead6，实测 1.10:1；胶囊上也没有本文件加的铜金内描边。即上一轮
+    的两条规则**整条未命中**，不是配色又被改回去。
+
+    原因：详情视图（宿主 ScheduleDetailView，根节点 aside[aria-label='任务详情']）
+    在右栏 / 底部标签页等形态下会渲染到 TaskManagerPage 根节点**之外**，届时
+    [data-testid='task-manager-page'] 不再是它的祖先，挂在根上的 token 重绑与内
+    描边一起落空，token 退回宿主浅色值。用户这次从对话右上的定时任务图标打开
+    详情看到的，正是这种挂载。
+
+    修法：把两条规则的锚点扩成 :is([data-testid='task-manager-page'],
+    aside[aria-label='任务详情'])。aside 的 aria-label 是宿主手写的语义属性
+    （A 级，不参与构建 hash），详情面板自身即带；原 testid 保留，覆盖整页与
+    手动创建表单。两个分支特异性同为 (0,3,0)，高于宿主自己的
+    body:not([data-ds-dark-theme])，不依赖样式表加载顺序。
 */
-body[data-dsh-815]:not([data-ds-dark-theme]) [data-testid='task-manager-page'] {
+body[data-dsh-815]:not([data-ds-dark-theme])
+  :is([data-testid='task-manager-page'], aside[aria-label='任务详情']) {
   --dsw-alias-bg-module-platform: #24261c;
   --dsw-alias-label-primary-foreground: #1a1c14;
 }
 
 body[data-dsh-815]:not([data-ds-dark-theme])
-  [data-testid='task-manager-page']
+  :is([data-testid='task-manager-page'], aside[aria-label='任务详情'])
   [class*='_ruleIntervalStepper'] {
   box-shadow: inset 0 0 0 1px rgba(196, 163, 90, 0.42);
 }
