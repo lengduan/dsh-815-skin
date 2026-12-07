@@ -1,3 +1,14 @@
+## 0.1.56 — 2026-12-07
+
+修会话正文里整段文字被宿主解析成数学公式后从气泡右边框画出去（用户报「修复一下，这个会话的内容显示溢出了」，截图箭头指向「排查 CommandCode 用量偏差」会话里「单价确认……」那段助手文本）。
+
+- 根因不是气泡宽度，也不是锚点漂移：那段文字里的 `$100` 触发 markdown 数学解析，从 `$` 起到下一个 `$` 前的整段被包进 KaTeX。`.katex` 是 inline 元素且按 nowrap 排版，`overflow` 对 inline 无效，公式就一路排到容器外。实测该段公式宽 **1275px**、助手气泡内容宽 **674px**，右缘超出气泡边框 **582px**，文字直接画在画面上
+- 修法是给公式自身限宽并允许横向滚动：`display: inline-block` + `max-width: 100%` + `overflow-x: auto`（`overflow-y: hidden` 只压掉第二条滚动条；公式盒高由内容撑开，实测内部子元素落在 0~盒高，不裁字）；块级公式 `.katex-display` 同法
+- 修后实测（本机桌面客户端 GUI 1600x900，同一会话）：公式宽 **674px**、右缘在框内（**-19px**），`scrollWidth 1275 / clientWidth 674`；选择器 `body[data-dsh-815] [class*='markdown'] .katex` 命中 **5**，计算 `display` 为 `inline-block`；前后中文基线不动
+- 锚点：D 级 `[class*='markdown']` 收到正文容器、B 级 `body[data-dsh-815]` 收全局；`.katex` / `.katex-display` 是 KaTeX 自带手写类名，必须 `:global()`，否则被 CSS Module 编译成「哈希_katex」
+- 规格：新增 `specs/功能规格/正文公式溢出.md`，`specs/功能规格/README.md` 补清单
+- `pnpm build` 通过，`pnpm test`（5 passed）
+
 ## 0.1.55 — 2026-12-04
 
 修定时任务详情面板里文字与底色过近（用户第三次报同一处，截图箭头仍指「重复间隔」右侧步进器胶囊：白底、里面数字几乎看不见，并附言整块面板「文字颜色和背景色接近」）。这次该胶囊上是白底、也没有皮肤该加的铜金描边，说明上一轮的两条规则**整条未命中**。
