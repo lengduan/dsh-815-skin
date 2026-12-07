@@ -412,6 +412,29 @@ body[data-dsh-815] :global(.md-table-wide) {
   padding-bottom: 0;
 }
 
+/* 正文里的公式（KaTeX）按 nowrap 排版，宿主把 `$` 起的整段文本解析成公式时，
+   整段文字会一路排到气泡右边框之外。2026-12-07 本机 GUI 实测「排查 CommandCode
+   用量偏差」会话：公式宽 1275px、助手气泡内容宽 674px，右侧溢出 582px，文字直接
+   画在气泡边框外。给公式自身限宽并允许横向滚动后，宽度收到 674px（回到框内），
+   横向滚动可读全；真公式一般短于容器，不受影响。垂直方向保持 hidden：公式盒高由
+   内容撑开（实测内部子元素落在 0~盒高范围内），不会裁字，也避免多出第二条滚动条。
+   锚点：[class*='markdown'] 是 D 级 localName（ui-primitives 的正文容器），外层挂
+   B 级 body[data-dsh-815]；.katex / .katex-display 是 KaTeX 自带的手写类名，必须
+   :global()，裸写会被 CSS Module 编译成「哈希_katex」而与页面类名对不上。 */
+body[data-dsh-815] [class*='markdown'] :global(.katex) {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: baseline;
+}
+
+/* 块级公式（`$$`）同理会撑出容器，同样在框内滚动。 */
+body[data-dsh-815] [class*='markdown'] :global(.katex-display) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 /* 行内 code 走宣纸底墨字，白底场景下也必须压成墨色。
    第三个选择器是本轮补的「思考」折叠块正文：思考块内的行内 code 同样落在宿主的
    近白胶囊（浅色主题 --dsw-alias-markdown-inline-code = #fafafa）上，字色却跟着
